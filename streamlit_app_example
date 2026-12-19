@@ -3,7 +3,7 @@ import pandas as pd
 import joblib
 import numpy as np
 
-st.set_page_config(page_title="Профиль активности", layout="wide")
+st.set_page_config(page_title="ML Приложение", layout="wide")
 
 # ---------- загрузка модели один раз ----------
 @st.cache_resource
@@ -20,16 +20,16 @@ except Exception as e:
 # ---------- навигация ----------
 page = st.sidebar.radio("Навигация", ["О данных и модели", "Получить предсказание"])
 st.sidebar.divider()
-st.sidebar.caption("Рекомендательная система «Профиль активности»")
+st.sidebar.caption("ML Приложение")
 
 # =========================================================
 # СТРАНИЦА 1: О данных и модели
 # =========================================================
 if page == "О данных и модели":
-    st.title("Рекомендательная система «Профиль активности»")
+    st.title("ML Приложение")
     st.markdown("""
-    Приложение оценивает физическую активность человека по данным сенсоров
-    и формирует заключение в формате **CSV** с колонками `subj_id` и `predict`.
+    Приложение выполняет предсказание по данным, загруженным пользователем,
+    и формирует результат в формате **CSV** с колонками `id` и `predict`.
     """)
     st.divider()
 
@@ -38,13 +38,9 @@ if page == "О данных и модели":
     with col1:
         st.header("Исходный набор данных")
         st.markdown("""
-        - Данные получены с датчиков испытуемых (акселерометр, гироскоп и т.п.)
-        - Агрегация за время активности
-        - Целевая метка — тип активности:
-          - ходьба на свежем воздухе
-          - спуск по лестнице
-          - вождение автомобиля
-          - другой тип активности
+        - Данные представлены в табличном виде
+        - Признаки — числовые показатели
+        - Целевая метка — класс объекта
         """)
         try:
             df = pd.read_csv('data_prep.csv')
@@ -59,10 +55,10 @@ if page == "О данных и модели":
         st.header("Механизм работы модели")
         st.markdown(f"""
         - **Модель:** `{type(model).__name__}`
-        - **Признаки:** числовые показатели сенсоров
+        - **Признаки:** числовые показатели
         - **Предобработка:** заполнение пропусков + масштабирование
           (внутри Pipeline, сохраняется вместе с моделью)
-        - **Выход:** класс активности для каждого пользователя
+        - **Выход:** класс для каждого объекта
         """)
 
         if hasattr(model, 'feature_importances_'):
@@ -82,7 +78,7 @@ if page == "О данных и модели":
 # =========================================================
 else:
     st.title("Получить предсказание")
-    st.markdown("Загрузите CSV-файл с данными о человеке (одна или несколько строк).")
+    st.markdown("Загрузите CSV-файл с данными (одна или несколько строк).")
     st.divider()
 
     uploaded = st.file_uploader("Выберите CSV-файл", type=["csv"])
@@ -93,32 +89,32 @@ else:
         st.dataframe(user_df.head(10), use_container_width=True)
         st.caption(f"Строк: {len(user_df)}, колонок: {user_df.shape[1]}")
 
-        if st.button("Сформировать заключение", type="primary"):
+        if st.button("Сформировать предсказание", type="primary"):
             with st.spinner("Модель работает..."):
                 try:
                     # оставляем только колонки, которые ждёт модель
                     X = user_df.reindex(columns=feat_cols, fill_value=0)
                     preds = model.predict(X)
 
-                    # subj_id
-                    if 'subj_id' in user_df.columns:
-                        subj = user_df['subj_id']
-                    elif 'subject_id' in user_df.columns:
-                        subj = user_df['subject_id']
+                    # id
+                    if 'id' in user_df.columns:
+                        ids = user_df['id']
+                    elif 'object_id' in user_df.columns:
+                        ids = user_df['object_id']
                     else:
-                        subj = range(len(preds))
+                        ids = range(len(preds))
 
                     result = pd.DataFrame({
-                        'subj_id': list(subj),
+                        'id': list(ids),
                         'predict': preds
                     })
 
-                    st.success("Заключение сформировано")
+                    st.success("Предсказание сформировано")
                     st.subheader("Результат")
                     st.dataframe(result, use_container_width=True)
 
                     st.download_button(
-                        label="Скачать заключение (CSV)",
+                        label="Скачать результат (CSV)",
                         data=result.to_csv(index=False).encode('utf-8'),
                         file_name="prediction.csv",
                         mime="text/csv",
