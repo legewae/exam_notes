@@ -1,0 +1,130 @@
+import streamlit as st
+import pandas as pd
+import joblib
+import numpy as np
+
+st.set_page_config(page_title="Профиль активности", layout="wide")
+
+# ---------- загрузка модели один раз ----------
+@st.cache_resource
+def load_bundle():
+    b = joblib.load('best_model.joblib')
+    return b['model'], b['features'], b.get('classes')
+
+try:
+    model, feat_cols, classes = load_bundle()
+except Exception as e:
+    st.error(f"Не удалось загрузить модель: {e}")
+    st.stop()
+
+# ---------- навигация ----------
+page = st.sidebar.radio("Навигация", ["О данных и модели", "Получить предсказание"])
+st.sidebar.divider()
+st.sidebar.caption("Рекомендательная система «Профиль активности»")
+
+# =========================================================
+# СТРАНИЦА 1: О данных и модели
+# =========================================================
+if page == "О данных и модели":
+    st.title("Рекомендательная система «Профиль активности»")
+    st.markdown("""
+    Приложение оценивает физическую активность человека по данным сенсоров
+    и формирует заключение в формате **CSV** с колонками `subj_id` и `predict`.
+    """)
+    st.divider()
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.header("Исходный набор данных")
+        st.markdown("""
+        - Данные получены с датчиков испытуемых (акселерометр, гироскоп и т.п.)
+        - Агрегация за время активности
+        - Целевая метка — тип активности:
+          - ходьба на свежем воздухе
+          - спуск по лестнице
+          - вождение автомобиля
+          - другой тип активности
+        """)
+        try:
+            df = pd.read_csv('data_prep.csv')
+            st.metric("Строк", df.shape[0])
+            st.metric("Признаков", df.shape[1])
+            st.subheader("Пример данных")
+            st.dataframe(df.head(10), use_container_width=True)
+        except Exception as e:
+            st.warning(f"data_prep.csv не найден: {e}")
+
+    with col2:
+        st.header("Механизм работы модели")
+        st.markdown(f"""
+        - **Модель:** `{type(model).__name__}`
+        - **Признаки:** числовые показатели сенсоров
+        - **Предобработка:** заполнение пропусков + масштабирование
+          (внутри Pipeline, сохраняется вместе с моделью)
+        - **Выход:** класс активности для каждого пользователя
+        """)
+
+        if hasattr(model, 'feature_importances_'):
+            st.subheader("Важность признаков")
+            imp = pd.Series(model.feature_importances_, index=feat_cols).sort_values(ascending=False)
+            st.bar_chart(imp)
+        elif hasattr(model, 'named_steps') and hasattr(model.named_steps.get('clf'), 'feature_importances_'):
+            imp = pd.Series(model.named_steps['clf'].feature_importances_, index=feat_cols).sort_values(ascending=False)
+            st.bar_chart(imp)
+
+        if classes:
+            st.subheader("Классы")
+            st.write(classes)
+
+# =========================================================
+# СТРАНИЦА 2: Получить предсказание
+# =========================================================
+else:
+    st.title("Получить предсказание")
+    st.markdown("Загрузите CSV-файл с данными о человеке (одна или несколько строк).")
+    st.divider()
+
+    uploaded = st.file_uploader("Выберите CSV-файл", type=["csv"])
+
+    if uploaded is not None:
+        user_df = pd.read_csv(uploaded)
+        st.subheader("Загруженные данные")
+        st.dataframe(user_df.head(10), use_container_width=True)
+        st.caption(f"Строк: {len(user_df)}, колонок: {user_df.shape[1]}")
+
+        if st.button("Сформировать заключение", type="primary"):
+            with st.spinner("Модель работает..."):
+                try:
+                    # оставляем только колонки, которые ждёт модель
+                    X = user_df.reindex(columns=feat_cols, fill_value=0)
+                    preds = model.predict(X)
+
+                    # subj_id
+                    if 'subj_id' in user_df.columns:
+                        subj = user_df['subj_id']
+                    elif 'subject_id' in user_df.columns:
+                        subj = user_df['subject_id']
+                    else:
+                        subj = range(len(preds))
+
+                    result = pd.DataFrame({
+                        'subj_id': list(subj),
+                        'predict': preds
+                    })
+
+                    st.success("Заключение сформировано")
+                    st.subheader("Результат")
+                    st.dataframe(result, use_container_width=True)
+
+                    st.download_button(
+                        label="Скачать заключение (CSV)",
+                        data=result.to_csv(index=False).encode('utf-8'),
+                        file_name="prediction.csv",
+                        mime="text/csv",
+                        type="primary"
+                    )
+                except Exception as e:
+                    st.error(f"Ошибка: {e}")
+    else:
+        st.info("Файл не загружен. Перетащите CSV в поле выше.")
