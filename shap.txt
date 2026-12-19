@@ -1,0 +1,10 @@
+import shap
+import numpy as np
+import pandas as pd
+
+explainer = shap.Explainer(model, X_train)          # универсальный (Tree/Linear/Kernel)
+shap_values = explainer(X_test)                     # объект Explanation
+
+shap.summary_plot(shap_values, X_test)              # beeswarm — важность + направление
+shap.summary_plot(shap_values, X_test, plot_type='bar')  # bar — средняя |SHAP|
+shap.bar_plot(shap_values, feature_names=X_test.columns) # bar по одному объекту
