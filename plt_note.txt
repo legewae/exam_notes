@@ -1,0 +1,53 @@
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+plt.figure(figsize=(10, 6))                      # создать фигуру
+plt.plot(x, y)                                   # линейный график
+plt.scatter(x, y)                                # точечный график
+plt.hist(df['col'], bins=30)                     # гистограмма
+plt.boxplot(df['col'])                           # boxplot
+plt.bar(x, y)                                    # столбчатая диаграмма
+plt.barh(x, y)                                   # горизонтальная столбчатая
+plt.pie(values, labels=labels)                   # круговая
+plt.title("...")                                 # заголовок
+plt.xlabel("...")                                # подпись X
+plt.ylabel("...")                                # подпись Y
+plt.legend()                                     # легенда
+plt.grid(True)                                   # сетка
+plt.xticks(rotation=45)                          # поворот подписей
+plt.tight_layout()                               # автокомпоновка
+plt.show()                                       # показать
+plt.savefig("plot.png", dpi=150)                 # сохранить
+
+sns.histplot(df['col'], kde=True)                # гистограмма + KDE
+sns.kdeplot(df['col'])                           # KDE
+sns.boxplot(x='activity', y='col', data=df)      # boxplot по классам
+sns.violinplot(x='activity', y='col', data=df)   # violinplot по классам
+sns.countplot(x='activity', data=df)             # счётчик категорий
+sns.scatterplot(x='f1', y='f2', hue='activity', data=df)  # scatter с цветом класса
+sns.pairplot(df[num_cols + ['activity']], hue='activity', corner=True)  # pairplot
+sns.heatmap(df[num_cols].corr(), annot=True, fmt='.2f', cmap='coolwarm', center=0)  # heatmap корреляций
+sns.barplot(x='activity', y='col', data=df)      # среднее по классам
+sns.lineplot(x='time', y='col', data=df)         # линия
+sns.regplot(x='f1', y='f2', data=df)             # scatter + регрессия
+
+df[num_cols].corr(method='pearson')              # корреляция Пирсона
+df[num_cols].corr(method='spearman')             # корреляция Спирмена
+df['activity'].value_counts().plot.bar()         # bar через pandas
+df['activity'].value_counts().plot.pie(autopct='%1.1f%%')  # pie через pandas
+df[num_cols].hist(figsize=(12, 10), bins=30)     # гистограммы всех числовых
+df[num_cols].boxplot(figsize=(12, 6))            # boxplot всех числовых
+pd.plotting.scatter_matrix(df[num_cols], figsize=(10, 10))  # scatter matrix
+
+plt.subplots(2, 2, figsize=(12, 10))             # сетка графиков
+fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+axes[0].hist(df['f1']); axes[1].boxplot(df['f2']); axes[2].scatter(df['f1'], df['f2'])
+
+# пример сетки графиков
+fig, axes = plt.subplots(2, 2, figsize=(12, 10))         # 2x2
+for ax, col_name in zip(axes.ravel(), ['f1', 'f2', 'f3', 'f4']):
+    sns.histplot(df[col_name], kde=True, ax=ax)
+    ax.set_title(col_name)
+plt.tight_layout()
+st.pyplot(fig)
+plt.close(fig)

@@ -1,0 +1,107 @@
+import streamlit as st
+st.set_page_config(page_title="...", layout="wide")
+st.title("...")
+st.header("...")
+st.subheader("...")
+st.markdown("...")
+st.write("...")
+st.text("...")
+st.caption("...")
+st.divider()
+
+# Ввод
+st.text_input("...")                                    # строка
+st.text_area("...")                                     # многострочный
+st.number_input("...", min_value=0, max_value=100)      # число
+st.slider("...", 0, 100, 50)                            # слайдер
+st.selectbox("...", ["a", "b", "c"])                    # выпадающий список
+st.multiselect("...", ["a", "b", "c"])                  # множественный выбор
+st.radio("...", ["a", "b"])                             # радиокнопки
+st.checkbox("...")                                      # чекбокс
+st.file_uploader("...", type=["csv"])                   # загрузка файла
+st.date_input("...")                                    # дата
+st.time_input("...")                                    # время
+st.color_picker("...")                                  # цвет
+
+# вывод
+st.dataframe(df)                                        # таблица (интерактивная)
+st.table(df)                                            # таблица (статическая)
+st.metric("F1", "0.87", delta="+0.02")                  # метрика
+st.json({"a": 1})                                       # JSON
+st.code("print(1)", language="python")                  # код
+st.latex(r"E = mc^2")                                   # LaTeX
+st.image("pic.png")                                     # картинка
+st.audio("a.mp3")                                       # аудио
+st.video("v.mp4")                                       # видео
+
+
+# графики
+st.line_chart(df)                                       # линейный
+st.bar_chart(df)                                        # столбчатый
+st.area_chart(df)                                       # area
+st.scatter_chart(df, x='f1', y='f2')                    # scatter
+st.pyplot(fig)                                          # matplotlib
+st.plotly_chart(fig)                                    # plotly
+st.altair_chart(chart)                                  # altair
+
+
+if st.button("Нажать"):                                 # кнопка
+    ...
+
+st.download_button("Скачать CSV", data=bytes, file_name="x.csv", mime="text/csv")
+
+page = st.sidebar.radio("Навигация", ["Страница 1", "Страница 2"])
+st.sidebar.selectbox("...", [...])
+st.sidebar.button("...")
+st.sidebar.divider()
+st.sidebar.caption("...")
+
+col1, col2 = st.columns(2)
+with col1: st.write("Левая")
+with col2: st.write("Правая")
+
+tab1, tab2 = st.tabs(["Вкладка 1", "Вкладка 2"])
+with tab1: st.write("...")
+
+with st.expander("Подробнее"):
+    st.write("...")
+
+with st.container():
+    st.write("...")
+
+@st.cache_resource                                        # для моделей, соединений
+def load_model():
+    return joblib.load("best_model.joblib")
+
+@st.cache_data                                            # для данных/функций
+def load_data(path):
+    return pd.read_csv(path)
+
+with st.form("my_form"):
+    name = st.text_input("Имя")
+    age = st.number_input("Возраст", 0, 100)
+    submitted = st.form_submit_button("Отправить")
+if submitted:
+    st.write(name, age)
+
+# файлы
+
+uploaded = st.file_uploader("CSV", type=["csv"])
+if uploaded is not None:
+    df = pd.read_csv(uploaded)
+    st.dataframe(df)
+
+st.download_button(
+    "Скачать",
+    data=df.to_csv(index=False).encode('utf-8'),
+    file_name="result.csv",
+    mime="text/csv"
+)
+
+# доп
+
+st.stop()                                                 # остановить выполнение
+st.rerun()                                                # перезапустить скрипт
+st.experimental_rerun()                                   # старая версия
+st.query_params['key']                                    # параметры URL
+st.set_page_config(page_title="...", page_icon="📊", layout="wide")

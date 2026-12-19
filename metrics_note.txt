@@ -1,0 +1,63 @@
+# Классификация
+from sklearn.metrics import (
+    accuracy_score, f1_score, precision_score, recall_score,
+    classification_report, confusion_matrix, roc_auc_score,
+    roc_curve, auc, balanced_accuracy_score
+)
+
+accuracy_score(y_test, y_pred)                          # accuracy
+balanced_accuracy_score(y_test, y_pred)                 # balanced accuracy (weighted)
+f1_score(y_test, y_pred, average='weighted')            # weighted F1
+f1_score(y_test, y_pred, average='macro')               # macro F1
+f1_score(y_test, y_pred, average='micro')               # micro F1
+precision_score(y_test, y_pred, average='weighted')     # weighted precision
+recall_score(y_test, y_pred, average='weighted')        # weighted recall
+
+classification_report(y_test, y_pred)                   # полный отчёт по классам
+classification_report(y_test, y_pred, output_dict=True) # отчёт в dict
+confusion_matrix(y_test, y_pred)                        # матрица ошибок
+
+from sklearn.preprocessing import label_binarize
+y_bin = label_binarize(y_test, classes=classes)         # бинаризация для OvR
+proba = model.predict_proba(X_test)                     # вероятности
+
+roc_auc_score(y_bin, proba, multi_class='ovr', average='macro')     # macro ROC-AUC
+roc_auc_score(y_bin, proba, multi_class='ovr', average='weighted')  # weighted ROC-AUC
+roc_auc_score(y_test, proba, multi_class='ovr')         # без бинаризации (sklearn ≥1.0)
+
+fpr, tpr, _ = roc_curve(y_bin[:, i], proba[:, i])       # ROC для класса i
+auc(fpr, tpr)                                           # AUC для класса i
+
+from sklearn.metrics import make_scorer
+scoring='f1_weighted'                                
+scoring='roc_auc_ovr_weighted'                     
+
+# Регрессия
+from sklearn.metrics import (
+    mean_absolute_error, mean_squared_error,
+    root_mean_squared_error, r2_score,
+    mean_absolute_percentage_error, explained_variance_score,
+    median_absolute_error
+)
+mean_absolute_error(y_test, y_pred)                     # MAE
+mean_squared_error(y_test, y_pred)                      # MSE
+root_mean_squared_error(y_test, y_pred)                 # RMSE (sklearn ≥1.4)
+np.sqrt(mean_squared_error(y_test, y_pred))             # RMSE вручную
+r2_score(y_test, y_pred)                                # R²
+mean_absolute_percentage_error(y_test, y_pred)          # MAPE
+explained_variance_score(y_test, y_pred)                # explained variance
+median_absolute_error(y_test, y_pred)                   # MedAE
+
+from sklearn.metrics import max_error
+max_error(y_test, y_pred)                               # максимальная ошибка
+
+import pandas as pd
+pd.DataFrame({
+    'MAE': [mean_absolute_error(y_test, y_pred)],
+    'RMSE': [np.sqrt(mean_squared_error(y_test, y_pred))],
+    'R2': [r2_score(y_test, y_pred)]
+})                                                      # таблица метрик
+
+scoring='neg_mean_absolute_error'
+scoring='neg_root_mean_squared_error'            
+scoring='r2'                                       
