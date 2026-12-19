@@ -1,0 +1,79 @@
+pd.read_csv("data.csv")                          # загрузка датасета
+pd.read_csv("labels.csv")                        # загрузка меток
+df.shape                                         # размер (строки, колонки)
+df.head()                                        # первые 5 строк
+df.info()                                        # типы и пропуски
+df.describe()                                    # описательные статистики
+df.isna().sum()                                  # пропуски по колонкам
+df.duplicated().sum()                            # число дубликатов
+df.nunique()                                     # уникальные значения
+df.columns.tolist()                              # список колонок
+df.dtypes                                        # типы колонок
+df['activity'].value_counts()                    # распределение классов
+
+pd.concat([data, labels], axis=1)                # склеить данные и метки
+df.columns = [c.lower().strip().replace(' ', '_') for c in df.columns]  # нормализовать имена
+df = df.drop(columns=['col'])                    # удалить колонку
+df = df.drop_duplicates()                        # удалить дубликаты
+df = df.reset_index(drop=True)                   # сбросить индекс
+
+пример удаления всех строк с меткой "лестница"
+mask = df['activity'].str.lower().str.contains('лестниц|stairs')  	# маска лестницы
+df = df[~mask].reset_index(drop=True)            			# удалить лестницу
+
+na_share = df.isna().mean()                      		# доля пропусков
+df = df.drop(columns=na_share[na_share > 0.4].index)  		# удалить колонки с >40% пропусков
+df[num_cols] = df[num_cols].fillna(df[num_cols].median())  	# заполнить числовые медианой
+df[cat_cols] = df[cat_cols].fillna(df[cat_cols].mode().iloc[0]) # категориальные модой
+
+
+# IQR
+q1, q3 = s.quantile([0.25, 0.75])                # квартили
+iqr = q3 - q1                                    # IQR
+lo, hi = q1 - 1.5*iqr, q3 + 1.5*iqr              # границы выбросов
+df[c] = df[c].clip(lo, hi)                       # винзоризация
+
+# ONE HOT
+pd.get_dummies(df, columns=cat_cols, drop_first=True)  	# one-hot
+LabelEncoder().fit_transform(df['activity'])     	# label encode цели
+
+StandardScaler().fit_transform(df[num_cols])     	# масштабирование
+
+train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)  # разбиение
+GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)       # group split
+
+df.to_csv("data_processed.csv", index=False)     # сохранить CSV
+X_train.to_csv("X_train.csv", index=False)       # сохранить train
+
+df.describe(include='all').T                     # статистики всех типов
+df.dtypes.astype(str)                            # типы строкой
+
+# заполнение пропусков
+df[num_cols] = df[num_cols].fillna(df[num_cols].median())          # медианой
+df[num_cols] = df[num_cols].fillna(df[num_cols].mean())            # средним
+df[num_cols] = df[num_cols].fillna(df[num_cols].mode().iloc[0])    # модой
+df[num_cols] = df[num_cols].fillna(0)                              # нулём
+df[num_cols] = df[num_cols].fillna(df[num_cols].ffill())           # forward fill
+df[num_cols] = df[num_cols].fillna(df[num_cols].bfill())           # backward fill
+df[num_cols] = df[num_cols].interpolate(method='linear')           # линейная интерполяция
+df[num_cols] = df[num_cols].interpolate(method='time')             # интерполяция по времени (нужен datetime-индекс)
+df[num_cols] = df[num_cols].interpolate(method='polynomial', order=2)  # полиномиальная
+df[num_cols] = df[num_cols].interpolate(method='spline', order=3)  # сплайн
+df[num_cols] = df[num_cols].interpolate(method='nearest')          # ближайшим значением
+
+df[num_cols] = df.groupby('subj_id')[num_cols].transform(lambda s: s.fillna(s.median()))  # медиана по группе
+df[num_cols] = df.groupby('activity')[num_cols].transform(lambda s: s.fillna(s.mean()))  # среднее по классу
+
+from sklearn.impute import SimpleImputer, KNNImputer
+SimpleImputer(strategy='median').fit_transform(df[num_cols])       # SimpleImputer медианой
+SimpleImputer(strategy='most_frequent').fit_transform(df[num_cols])  # модой
+KNNImputer(n_neighbors=5).fit_transform(df[num_cols])              # KNN-импутация
+
+from sklearn.experimental import enable_iterative_imputer  # MICE обязательно
+from sklearn.impute import IterativeImputer
+
+imputer = IterativeImputer(max_iter=10, random_state=42)      # MICE через sklearn
+df[num_cols] = imputer.fit_transform(df[num_cols])            # заполнить числовые
+
+imputer = IterativeImputer(estimator=RandomForestRegressor(), max_iter=5, random_state=42)  # MICE с RF
+df[num_cols] = imputer.fit_transform(df[num_cols])
